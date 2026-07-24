@@ -1,0 +1,53 @@
+{
+  "schema_version": 2,
+  "updated_at": "2026-07-25T04:28:31",
+  "tests": {
+    "status": "PASS",
+    "count": 552,
+    "generated_at": "2026-07-25T03:25:56",
+    "source": "reports/test_results.json"
+  },
+  "chat": {
+    "status": "PASS",
+    "cases": 8,
+    "model_answers": 8,
+    "fallbacks": 0,
+    "average_score": 97.5,
+    "minimum_score": 80,
+    "average_latency_seconds": 2.21,
+    "provider": "gemini",
+    "model": "gemini-3.1-flash-lite",
+    "generated_at": "2026-07-25T02:56:26",
+    "source": "reports/local_chat_quality.json"
+  },
+  "vision": {
+    "status": "PASS",
+    "latency_seconds": 2.58,
+    "model_attempts": 1,
+    "source_label": "reports\\public_site_qa\\desktop-home.png",
+    "generated_at": "2026-07-25T02:56:42",
+    "source": "reports/vision_observation_portfolio.json"
+  },
+  "livestream_rehearsal": {
+    "status": "PASS",
+    "events": 6,
+    "minecraft_plans": 1,
+    "dry_run_replies": 5,
+    "public_posting": false,
+    "keyboard_mouse_control": false,
+    "generated_at": "2026-07-25T03:26:28+08:00",
+    "source": "reports/live_stream_rehearsal.json"
+  },
+  "stream_presence": {
+    "status": "PASS",
+    "turns": 5,
+    "average_score": 100.0,
+    "minimum_turn_score": 100,
+    "fallbacks": 0,
+    "near_repeated_replies": 0,
+    "fabricated_context_claims": 0,
+    "provider": "gemini",
+    "model": "gemini-3.1-flash-lite",
+    "source": "reports/live_chat_presence_quality.json"
+  }
+}

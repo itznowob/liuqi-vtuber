@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1519">
+  <meta name="description" content="琉祈：繁體中文 AI VTuber 的作品集與即時互動入口。">
+  <link rel="icon" href="assets/liuqi-learning-history-preview.webp" type="image/webp">
+  <link rel="manifest" href="site.webmanifest">
+  <title>琉祈 AI VTuber</title>
+  <style>
+    :root { --ink:#edf6f5; --muted:#b7c6c6; --canvas:#0d1519; --band:#142126; --panel:#1b2a30; --line:#3d5358; --teal:#66d6c0; --coral:#ff9b7a; --yellow:#efd36b; font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; color-scheme:dark; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; background:var(--canvas); color:var(--ink); }
+    button,input,textarea { font:inherit; }
+    button { cursor:pointer; }
+    button:disabled { cursor:wait; opacity:.6; }
+    a { color:inherit; }
+    .nav { position:absolute; inset:0 0 auto; z-index:2; display:flex; justify-content:space-between; align-items:center; padding:22px clamp(20px,5vw,72px); }
+    .brand { display:flex; gap:10px; align-items:center; text-decoration:none; font-weight:800; }
+    .brand-mark { display:grid; place-items:center; width:36px; height:36px; background:var(--coral); color:#261510; border-radius:50%; font-size:13px; }
+    .nav-links { display:flex; gap:18px; color:var(--muted); font-size:14px; }
+    .nav-links a { text-decoration:none; }
+    .hero { min-height:calc(100dvh - 12px); position:relative; display:grid; align-items:end; overflow:hidden; border-bottom:1px solid var(--line); }
+    .hero-media { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.44; filter:saturate(.75) contrast(1.08); }
+    .hero::after { content:""; position:absolute; inset:0; background:rgba(8,14,17,.58); }
+    .hero-copy { position:relative; z-index:1; width:min(880px,calc(100% - 40px)); margin:0 auto; padding:150px 0 68px; }
+    .eyebrow { color:var(--teal); font-size:13px; font-weight:800; letter-spacing:0; margin:0 0 13px; }
+    h1 { max-width:760px; margin:0; font-size:clamp(44px,7vw,88px); line-height:1.08; letter-spacing:0; }
+    .hero-copy p { max-width:650px; margin:22px 0; color:#e1eded; font-size:clamp(17px,2vw,22px); line-height:1.7; }
+    .hero-actions { display:flex; flex-wrap:wrap; gap:12px; }
+    .button { min-height:44px; border:1px solid var(--line); border-radius:6px; background:#1a2b30; color:var(--ink); padding:0 16px; text-decoration:none; font-weight:700; display:inline-flex; align-items:center; justify-content:center; }
+    .button.primary { border-color:var(--coral); background:var(--coral); color:#281510; }
+    .hero-note { margin-top:48px; display:flex; gap:10px; align-items:center; color:var(--muted); font-size:13px; }
+    .scroll-line { display:inline-block; width:42px; height:1px; background:var(--teal); }
+    main { display:block; }
+    .section { padding:76px clamp(20px,5vw,72px); }
+    .section > .inner { max-width:1180px; margin:0 auto; }
+    .section-head { display:flex; align-items:end; justify-content:space-between; gap:20px; margin-bottom:28px; }
+    .section h2 { margin:0; font-size:clamp(28px,4vw,46px); letter-spacing:0; }
+    .section-head p { max-width:510px; margin:0; color:var(--muted); line-height:1.6; }
+    .live-section { background:var(--band); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+    .live-layout { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(250px,.7fr); gap:26px; }
+    .chat-tool { min-height:580px; display:grid; grid-template-rows:auto minmax(0,1fr) auto; border:1px solid var(--line); background:#101a1e; border-radius:8px; overflow:hidden; }
+    .chat-toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:13px; border-bottom:1px solid var(--line); }
+    .chat-toolbar button { min-height:34px; padding:0 11px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--ink); }
+    .chat-toolbar button.active { border-color:var(--teal); color:var(--teal); }
+    .runtime-pill { margin-left:auto; font-size:12px; color:var(--muted); }
+    .messages { overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:13px; }
+    .message { max-width:min(680px,94%); border-left:3px solid var(--coral); background:var(--panel); padding:10px 12px; }
+    .message.you { align-self:end; border-left:0; border-right:3px solid var(--yellow); background:#273338; }
+    .message small { display:block; color:var(--muted); margin-bottom:4px; font-size:12px; }
+    .message p { margin:0; white-space:pre-wrap; line-height:1.65; }
+    .message .meta { margin-top:6px; color:var(--teal); font-size:11px; }
+    .compose { border-top:1px solid var(--line); padding:13px; }
+    .camera-row { display:none; grid-template-columns:minmax(0,220px) 1fr; gap:12px; margin-bottom:10px; align-items:start; }
+    .camera-row.visible { display:grid; }
+    video { width:100%; aspect-ratio:16/10; object-fit:cover; background:#05090a; border:1px solid var(--line); }
+    .camera-note { margin:0; color:var(--muted); font-size:12px; line-height:1.55; }
+    textarea { width:100%; min-height:65px; border:1px solid var(--line); border-radius:6px; padding:10px; resize:vertical; background:var(--panel); color:var(--ink); }
+    .send-row { display:flex; align-items:center; gap:10px; margin-top:10px; }
+    .send { min-height:42px; border:0; border-radius:6px; padding:0 17px; background:var(--coral); color:#27140f; font-weight:800; }
+    .hint { color:var(--muted); font-size:12px; }
+    .runtime-info { border-left:1px solid var(--line); padding-left:26px; }
+    .status-line { display:grid; grid-template-columns:10px 1fr; gap:10px; align-items:start; padding:14px 0; border-bottom:1px solid var(--line); }
+    .dot { width:9px; height:9px; margin-top:6px; border-radius:50%; background:var(--yellow); }
+    .dot.online { background:var(--teal); }
+    .status-line strong { display:block; margin-bottom:4px; }
+    .status-line p { margin:0; color:var(--muted); font-size:14px; line-height:1.55; }
+    .route-list { margin:25px 0 0; padding:0; list-style:none; }
+    .route-list li { padding:12px 0; border-bottom:1px solid var(--line); color:var(--muted); line-height:1.55; }
+    .route-list b { color:var(--ink); }
+    .tracks { background:#10191d; }
+    .track-grid { display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid var(--line); border-left:1px solid var(--line); }
+    .track { min-height:200px; padding:24px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); }
+    .track:nth-child(2) { background:#172329; }
+    .track:nth-child(3) { background:#24231b; }
+    .track .num { color:var(--coral); font-weight:800; font-size:13px; }
+    .track h3 { margin:12px 0 9px; font-size:22px; }
+    .track p { margin:0; color:var(--muted); line-height:1.65; }
+    .evidence { display:grid; grid-template-columns:minmax(0,1fr) minmax(230px,.72fr); gap:28px; align-items:center; }
+    .evidence img { width:100%; border:1px solid var(--line); background:#fff; }
+    .evidence-copy p { color:var(--muted); line-height:1.75; }
+    .evidence-links { display:flex; flex-wrap:wrap; gap:10px; margin-top:22px; }
+    footer { padding:26px clamp(20px,5vw,72px); border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:16px; color:var(--muted); font-size:13px; }
+    dialog { width:min(560px,calc(100vw - 32px)); border:1px solid var(--line); border-radius:8px; background:#152126; color:var(--ink); padding:24px; }
+    dialog::backdrop { background:rgba(0,0,0,.72); }
+    dialog h3 { margin-top:0; }
+    dialog p { color:var(--muted); line-height:1.6; }
+    dialog input { width:100%; min-height:42px; border:1px solid var(--line); border-radius:5px; background:#0e171b; color:var(--ink); padding:0 10px; }
+    dialog label { display:block; margin-top:14px; color:var(--muted); font-size:13px; }
+    dialog label span { display:block; margin-bottom:6px; color:var(--ink); font-weight:700; }
+    .dialog-actions { margin-top:18px; display:flex; justify-content:flex-end; gap:10px; }
+    .notice { display:none; margin:0 13px; padding:9px 11px; border-left:3px solid var(--yellow); background:#292615; color:#f9e8a0; font-size:13px; }
+    .notice.show { display:block; }
+    @media (max-width:800px) { .nav-links { display:none; } .hero-copy { padding-top:130px; } .section-head { align-items:flex-start; flex-direction:column; } .live-layout,.evidence { grid-template-columns:1fr; } .runtime-info { border-left:0; border-top:1px solid var(--line); padding:22px 0 0; } .track-grid { grid-template-columns:1fr; } .camera-row.visible { grid-template-columns:1fr; } .chat-tool { min-height:530px; } footer { display:block; } footer p { margin:0 0 8px; } }
+  </style>
+</head>
+<body>
+  <nav class="nav" aria-label="主要導覽"><a class="brand" href="#top"><span class="brand-mark">LQ</span><span>琉祈</span></a><div class="nav-links"><a href="#live">即時互動</a><a href="#tracks">系統能力</a><a href="#evidence">作品集證據</a></div></nav>
+  <header id="top" class="hero"><img class="hero-media" src="assets/liuqi-deck-cover.png" alt="琉祈 AI VTuber 學習歷程簡報封面"><div class="hero-copy"><p class="eyebrow">TRADITIONAL CHINESE AI VTUBER</p><h1>琉祈 AI VTuber</h1><p>一個會聊天、會記住重點、能看見現實畫面，也會把遊戲練習變成實況內容的繁體中文 AI 角色。</p><div class="hero-actions"><a class="button primary" href="#live">開始和琉祈說話</a><a class="button" href="#evidence">查看作品集證據</a></div><div class="hero-note"><span class="scroll-line"></span><span>公開前台與本機琉祈 runtime 分離，金鑰不會出現在網站。</span></div></div></header>
+  <main>
+    <section id="live" class="section live-section"><div class="inner"><div class="section-head"><h2>即時互動</h2><p>沒有連 runtime 時，這裡是可試玩的展示對話；連上你自己的 HTTPS runtime 後，會改用真正的琉祈大腦、長期記憶、TTS、視覺與模型動作。</p></div><div class="live-layout"><div class="chat-tool"><div class="chat-toolbar"><button id="runtimeButton" type="button">連接 Runtime</button><button id="micButton" type="button">麥克風</button><button id="cameraButton" type="button">鏡頭</button><button id="voiceButton" type="button" class="active">語音：開</button><span id="runtimePill" class="runtime-pill">展示模式</span></div><p id="notice" class="notice"></p><div id="messages" class="messages" aria-live="polite"></div><form id="chatForm" class="compose"><div id="cameraRow" class="camera-row"><video id="cameraPreview" playsinline muted></video><p class="camera-note">送出時只擷取一張畫面；畫面會傳給你設定的琉祈 runtime，不會放進 GitHub Pages。</p></div><textarea id="messageInput" maxlength="900" placeholder="跟琉祈說些什麼…" aria-label="聊天訊息"></textarea><div class="send-row"><button id="sendButton" class="send" type="submit">送出</button><span class="hint">Enter 送出，Shift + Enter 換行</span></div></form></div><aside class="runtime-info"><div class="status-line"><span id="statusDot" class="dot"></span><div><strong id="statusTitle">展示模式</strong><p id="statusDetail">可先測網站聊天介面。連接 runtime 後會顯示真正模型與記憶狀態。</p></div></div><ul class="route-list"><li><b>公開網站</b><br>GitHub Pages 負責作品集與前台。</li><li><b>琉祈 Runtime</b><br>你的電腦或伺服器負責 LLM、記憶、語音、視覺與 VTube Studio。</li><li><b>安全界線</b><br>遊戲控制與公開聊天室發言仍需本機明確授權。</li></ul></aside></div></div></section>
+    <section id="tracks" class="section tracks"><div class="inner"><div class="section-head"><h2>三條能力線</h2><p>琉祈不是把功能塞進同一個黑盒；每一條都可以獨立測試、展示與慢慢提升。</p></div><div class="track-grid"><article class="track"><span class="num">01</span><h3>真人對話</h3><p>結構化回覆、角色一致性、長期記憶、鏡頭理解與語音輸出，讓她不是只會朗讀文字。</p></article><article class="track"><span class="num">02</span><h3>社群與直播</h3><p>Discord 支援 Slash Command、私訊、頻道記憶隔離與語音頻道 TTS；YouTube 則以 replay、dry-run 與受控公開發言保護直播。</p></article><article class="track"><span class="num">03</span><h3>遊戲練習</h3><p>Minecraft 小步驟視覺決策與失敗學習；osu! 則分析本機譜面、設計練習路線與實況旁白。</p></article></div></div></section>
+    <section id="evidence" class="section"><div class="inner evidence"><img src="assets/liuqi-learning-history-preview.webp" alt="琉祈自主學習簡報十頁總覽"><div class="evidence-copy"><p class="eyebrow">PORTFOLIO EVIDENCE</p><h2>把過程留下來</h2><p>系統架構、測試報告、直播準備度、Minecraft 視覺策略與備審文件都會隨專案一起累積。這裡不是只有成品，也保留了每次把問題拆小、驗證、再推進的證據。</p><div class="evidence-links"><a class="button" href="https://github.com/itznowob" target="_blank" rel="noreferrer">GitHub</a><a class="button" href="evidence.html">技術與測試證據</a></div></div></div></section>
+  </main>
+  <footer><p>琉祈 AI VTuber · nowob 的自主學習作品集</p><p>公開網站不保存 API key、VTube Studio token 或本機遊戲控制權。</p></footer>
+  <dialog id="runtimeDialog"><form method="dialog"><h3>連接琉祈 Runtime</h3><p>完整功能會連到受保護的 HTTPS runtime。網址與存取 token 只保存在這台裝置的瀏覽器，不會放進公開網站。</p><label><span>Runtime URL</span><input id="runtimeInput" type="url" inputmode="url" placeholder="https://api.vtuber.nowob.me"></label><label><span>私人存取 token</span><input id="runtimeTokenInput" type="password" autocomplete="off" placeholder="由琉祈 Runtime 產生"></label><div class="dialog-actions"><button id="disconnectButton" class="button" type="button">中斷連線</button><button class="button" value="cancel">取消</button><button id="saveRuntimeButton" class="button primary" type="button">儲存並測試</button></div></form></dialog>
+  <script src="runtime-config.js"></script>
+  <script>
+    const config = window.LIUQI_RUNTIME_CONFIG || {}; const key = 'liuqi-runtime-url'; const tokenKey = 'liuqi-runtime-token';
+    const state = { apiBase: localStorage.getItem(key) || config.apiBaseUrl || '', apiToken:localStorage.getItem(tokenKey) || '', speak:true, camera:false, stream:null, recognition:null, fallbackTurn:0 };
+    const $ = (id) => document.getElementById(id); const messages = $('messages'); const input = $('messageInput');
+    function normalizedBase(value) { return String(value || '').trim().replace(/\/+$/, ''); }
+    function endpoint(path) { return state.apiBase ? `${state.apiBase}${path}` : ''; }
+    function runtimeHeaders(json=false) { const headers={}; if(json)headers['Content-Type']='application/json'; if(state.apiToken)headers.Authorization=`Bearer ${state.apiToken}`; return headers; }
+    function addMessage(who, text, kind='liuqi', meta='') { const box=document.createElement('article'); box.className=`message ${kind}`; const label=document.createElement('small'); label.textContent=who; const body=document.createElement('p'); body.textContent=text; box.append(label,body); if(meta){const extra=document.createElement('div');extra.className='meta';extra.textContent=meta;box.append(extra);} messages.append(box);messages.scrollTop=messages.scrollHeight; }
+    function notice(text='') { $('notice').textContent=text; $('notice').classList.toggle('show',Boolean(text)); }
+    function setBusy(busy) { $('sendButton').disabled=busy; $('sendButton').textContent=busy?'琉祈思考中…':'送出'; }
+    function updateVoice() { $('voiceButton').textContent=`語音：${state.speak?'開':'關'}`; $('voiceButton').classList.toggle('active',state.speak); }
+    function fallbackReply(message) { const text=message.toLowerCase(); const replies=text.includes('緊張')||text.includes('怕')?['緊張很正常，代表你還在乎。先把今天要展示的一段做完，剩下的明天再拆，別一次把宇宙扛走。','先深呼吸，然後選一個最小動作。你不是做不出來，只是又想把所有功能同時叫醒。']:text.includes('discord')?['Discord 文字和語音核心都寫好了：/liuqi 可以聊天，/liuqi_voice 能讓我進語音頻道回答。現在差你去官方後台建 bot 和授權 Connect/Speak，token 可別拿來當影片佈景。']:text.includes('minecraft')?['Minecraft 先走安全小步驟：觀察、轉向、前進、再看畫面。會慢一點，但比把我丟進岩漿後才開始思考可靠。']:text.includes('osu')?['osu! 這段先別追分數。拿一小段 loop 三次，把讀圖和節奏固定後再提速度，手指不是拿來和譜面吵架的。']:text.includes('專題')?['現在最重要的是把真人對話閉環做穩：聽得懂、回得自然、記得住，還能讓模型同步表達。炫技可以排隊。']:['我收到。你先把問題說清楚一點，琉祈再幫你拆；亂猜雖然很有戲劇效果，但通常不利於專題。','嗯，這句可以接著聊。先給我一點具體情境，不然我只能用想像力替你做專題，聽起來很酷但不太能交。']; state.fallbackTurn+=1; return replies[state.fallbackTurn%replies.length]; }
+    async function refreshRuntime() { if(!state.apiBase){ setOffline(); return; } try { const response=await fetch(endpoint('/api/status'),{cache:'no-store',headers:runtimeHeaders()}); if(!response.ok) throw new Error(response.status===401?'存取 token 不正確':'status unavailable'); const data=await response.json(); $('statusDot').classList.add('online'); $('statusTitle').textContent=`已連線：${data.character_name||'琉祈'}`; $('statusDetail').textContent=`${data.llm_provider||'runtime'} · 記憶 ${data.memory_items??0} 筆 · 語音 ${data.tts_enabled?'開':'關'}`; $('runtimePill').textContent='Runtime 已連線'; } catch(error) { $('statusDot').classList.remove('online'); $('statusTitle').textContent='Runtime 無法連線'; $('statusDetail').textContent=error.message||'確認 HTTPS runtime、存取 token 與 Allowed Origin 設定。'; $('runtimePill').textContent='連線失敗'; } }
+    function setOffline(){ $('statusDot').classList.remove('online'); $('statusTitle').textContent='展示模式'; $('statusDetail').textContent='可先測網站聊天介面。連上 runtime 後會顯示真正模型與記憶狀態。'; $('runtimePill').textContent='展示模式'; }
+    async function startCamera(){ if(!navigator.mediaDevices?.getUserMedia){notice('這個瀏覽器不支援鏡頭輸入。');return;} try{state.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720}},audio:false});$('cameraPreview').srcObject=state.stream;await $('cameraPreview').play();state.camera=true;$('cameraButton').classList.add('active');$('cameraRow').classList.add('visible');notice();}catch(error){notice(`鏡頭未啟用：${error.message||'請檢查權限'}`);}}
+    function stopCamera(){state.stream?.getTracks().forEach(track=>track.stop());state.stream=null;state.camera=false;$('cameraButton').classList.remove('active');$('cameraRow').classList.remove('visible');}
+    function cameraFrame(){if(!state.camera||!$('cameraPreview').videoWidth)return null;const canvas=document.createElement('canvas');canvas.width=640;canvas.height=Math.round(640*$('cameraPreview').videoHeight/$('cameraPreview').videoWidth);canvas.getContext('2d').drawImage($('cameraPreview'),0,0,canvas.width,canvas.height);return canvas.toDataURL('image/jpeg',.82);}
+    function setupRecognition(){const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Recognition)return;const recognition=new Recognition();recognition.lang='zh-TW';recognition.interimResults=true;recognition.continuous=false;recognition.onstart=()=>{$('micButton').classList.add('active');$('micButton').textContent='正在聽…';};recognition.onend=()=>{$('micButton').classList.remove('active');$('micButton').textContent='麥克風';};recognition.onerror=()=>notice('語音辨識失敗，請檢查瀏覽器權限或直接打字。');recognition.onresult=(event)=>{input.value=Array.from(event.results).map(result=>result[0].transcript).join('');};state.recognition=recognition;}
+    async function playRuntimeAudio(path){const response=await fetch(new URL(path,`${state.apiBase}/`).toString(),{headers:runtimeHeaders()});if(!response.ok)throw new Error('語音檔讀取失敗');const url=URL.createObjectURL(await response.blob());const audio=new Audio(url);audio.addEventListener('ended',()=>URL.revokeObjectURL(url),{once:true});await audio.play();}
+    async function sendMessage(){const message=input.value.trim();if(!message)return;notice();addMessage('你',message,'you');input.value='';setBusy(true);try{if(!state.apiBase){const reply=fallbackReply(message);addMessage('琉祈',reply,'liuqi','展示回覆 · 尚未連接 runtime');return;}const response=await fetch(endpoint('/api/chat'),{method:'POST',headers:runtimeHeaders(true),body:JSON.stringify({message,speak:state.speak,image_data_url:cameraFrame()})});const data=await response.json();if(!response.ok)throw new Error(data.error||'runtime 沒有回應');addMessage('琉祈',data.text,'liuqi',`${data.emotion||'neutral'} / ${data.action||'idle'} / ${data.latency_ms??'?'} ms${data.remember?' / 已記住重點':''}`);if(data.audio_url&&state.speak){playRuntimeAudio(data.audio_url).catch(()=>notice('瀏覽器擋住自動播放；先點一次語音按鈕即可。'));}if((data.warnings||[]).length)notice(data.warnings[0]);}catch(error){addMessage('系統',error.message||'連線失敗','liuqi');}finally{setBusy(false);input.focus();}}
+    const dialog=$('runtimeDialog');$('runtimeButton').addEventListener('click',()=>{$('runtimeInput').value=state.apiBase;$('runtimeTokenInput').value=state.apiToken;dialog.showModal();});$('saveRuntimeButton').addEventListener('click',()=>{state.apiBase=normalizedBase($('runtimeInput').value);state.apiToken=$('runtimeTokenInput').value.trim();if(state.apiBase)localStorage.setItem(key,state.apiBase);else localStorage.removeItem(key);if(state.apiToken)localStorage.setItem(tokenKey,state.apiToken);else localStorage.removeItem(tokenKey);dialog.close();refreshRuntime();});$('disconnectButton').addEventListener('click',()=>{state.apiBase='';state.apiToken='';localStorage.removeItem(key);localStorage.removeItem(tokenKey);dialog.close();setOffline();});$('chatForm').addEventListener('submit',event=>{event.preventDefault();sendMessage();});input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}});$('voiceButton').addEventListener('click',()=>{state.speak=!state.speak;updateVoice();});$('cameraButton').addEventListener('click',()=>state.camera?stopCamera():startCamera());$('micButton').addEventListener('click',()=>{if(!state.recognition)setupRecognition();if(state.recognition)state.recognition.start();else notice('這個瀏覽器沒有內建語音辨識，可改用文字輸入。');});
+    addMessage('琉祈','我在。公開網站這邊先讓你試聊天；真的要接到我的記憶、語音和模型，就把 runtime 連上。別擔心，金鑰沒有跟著我跑來前台。','liuqi');setupRecognition();updateVoice();refreshRuntime();input.focus();
+  </script>
+</body>
+</html>
