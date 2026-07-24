@@ -1,8 +1,10 @@
 {
   "name": "琉祈 AI VTuber",
   "short_name": "琉祈",
-  "start_url": "/",
+  "description": "和繁體中文 AI VTuber 琉祈即時聊天。",
+  "lang": "zh-Hant",
+  "start_url": "./",
   "display": "standalone",
-  "background_color": "#0d1519",
-  "theme_color": "#0d1519"
+  "background_color": "#111416",
+  "theme_color": "#ff8e72"
 }

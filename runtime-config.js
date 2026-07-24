@@ -1,5 +1,4 @@
 window.LIUQI_RUNTIME_CONFIG = {
-  // Leave empty for the built-in website showcase chat.
-  // Production example: "https://api.vtuber.nowob.me"
-  apiBaseUrl: ""
+  apiBaseUrl: "https://api.vtuber.nowob.me",
+  reconnectDelayMs: 15000
 };

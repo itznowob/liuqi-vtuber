@@ -1,0 +1,403 @@
+(() => {
+  const config = window.LIUQI_RUNTIME_CONFIG || {};
+  const sessionKey = "liuqi-public-session-v1";
+  const voiceKey = "liuqi-public-voice-v1";
+  const apiBase = String(config.apiBaseUrl || "").trim().replace(/\/+$/, "");
+  const reconnectDelayMs = Number(config.reconnectDelayMs || 15_000);
+
+  const state = {
+    sessionId: getOrCreateSessionId(),
+    online: false,
+    busy: false,
+    voice: localStorage.getItem(voiceKey) === "on",
+    stream: null,
+    camera: false,
+    recognition: null,
+    avatarTimer: null,
+    reconnectTimer: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const messages = $("messages");
+  const input = $("messageInput");
+
+  function getOrCreateSessionId() {
+    const existing = localStorage.getItem(sessionKey);
+    if (/^[A-Za-z0-9_-]{20,96}$/.test(existing || "")) {
+      return existing;
+    }
+    const generated = globalThis.crypto?.randomUUID
+      ? globalThis.crypto.randomUUID()
+      : `web_${Date.now()}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(sessionKey, generated);
+    return generated;
+  }
+
+  function endpoint(path) {
+    return apiBase ? `${apiBase}${path}` : "";
+  }
+
+  function setControlsEnabled(enabled) {
+    input.disabled = !enabled || state.busy;
+    $("sendButton").disabled = !enabled || state.busy;
+    $("micButton").disabled = !enabled || state.busy;
+    $("cameraButton").disabled = !enabled || state.busy;
+    $("voiceButton").disabled = !enabled || state.busy;
+    document.querySelectorAll("#quickPrompts button").forEach((button) => {
+      button.disabled = !enabled || state.busy;
+    });
+    input.placeholder = enabled ? "跟琉祈說些什麼…" : "琉祈離線中…";
+  }
+
+  function setOnline(online, detail = "") {
+    state.online = online;
+    $("connectionDot").classList.toggle("online", online);
+    $("connectionDot").classList.toggle("offline", !online);
+    $("connectionText").textContent = online ? "琉祈在線" : detail || "琉祈離線";
+    $("presenceState").textContent = online ? "ONLINE" : "OFFLINE";
+    $("presenceState").classList.toggle("online", online);
+    $("offlineNotice").hidden = online;
+    if (online) {
+      $("presenceLine").textContent = "我在。別先問我會什麼，直接丟一句過來比較快。";
+    } else {
+      $("presenceLine").textContent = "等 Runtime 上線後，我們再真的聊。假裝有回覆這種事很省算力，但也很沒靈魂。";
+    }
+    setControlsEnabled(online);
+  }
+
+  function addMessage(who, text, kind = "liuqi") {
+    const article = document.createElement("article");
+    article.className = `message ${kind}`;
+    const name = document.createElement("span");
+    name.className = "message-name";
+    name.textContent = who;
+    const body = document.createElement("div");
+    body.className = "message-body";
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+    body.append(paragraph);
+    article.append(name, body);
+    messages.append(article);
+    messages.scrollTop = messages.scrollHeight;
+    return article;
+  }
+
+  function addGreeting() {
+    addMessage(
+      "琉祈",
+      "嗨，我是琉祈。先講好，我會吐槽，但不會真的踩你。今天想聊什麼？",
+    );
+  }
+
+  function addTyping() {
+    const article = document.createElement("article");
+    article.className = "message typing";
+    article.id = "typingMessage";
+    const name = document.createElement("span");
+    name.className = "message-name";
+    name.textContent = "琉祈";
+    const body = document.createElement("div");
+    body.className = "message-body";
+    for (let index = 0; index < 3; index += 1) {
+      const dot = document.createElement("span");
+      dot.className = "typing-dot";
+      body.append(dot);
+    }
+    article.append(name, body);
+    messages.append(article);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function removeTyping() {
+    $("typingMessage")?.remove();
+  }
+
+  function setBusy(busy) {
+    state.busy = busy;
+    $("presenceVisual").classList.toggle("thinking", busy);
+    $("sendButton").textContent = busy ? "思考中" : "送出";
+    setControlsEnabled(state.online);
+  }
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 7_000) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal, cache: "no-store" });
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async function refreshRuntime() {
+    clearTimeout(state.reconnectTimer);
+    if (!apiBase) {
+      setOnline(false, "尚未設定 Runtime");
+      return;
+    }
+    try {
+      const response = await fetchWithTimeout(endpoint("/api/status"));
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const status = await response.json();
+      if (status.public_mode !== true) {
+        throw new Error("Runtime 尚未切到公開訪客模式");
+      }
+      setOnline(true);
+      if (status.avatar_bridge_enabled) {
+        startAvatarPolling();
+      } else {
+        stopAvatarPolling();
+      }
+    } catch (error) {
+      const detail = error?.name === "AbortError" ? "連線逾時" : "琉祈離線";
+      setOnline(false, detail);
+      stopAvatarPolling();
+    } finally {
+      state.reconnectTimer = setTimeout(refreshRuntime, reconnectDelayMs);
+    }
+  }
+
+  async function sendMessage(messageOverride = "") {
+    const message = String(messageOverride || input.value).trim();
+    if (!message || state.busy) {
+      return;
+    }
+    if (!state.online) {
+      await refreshRuntime();
+      if (!state.online) {
+        return;
+      }
+    }
+
+    addMessage("你", message, "you");
+    input.value = "";
+    $("quickPrompts").hidden = true;
+    setBusy(true);
+    addTyping();
+
+    try {
+      const response = await fetchWithTimeout(
+        endpoint("/api/chat"),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: state.sessionId,
+            message,
+            speak: state.voice,
+            image_data_url: cameraFrame(),
+          }),
+        },
+        45_000,
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || `Runtime 回傳 HTTP ${response.status}`);
+      }
+      removeTyping();
+      addMessage("琉祈", data.text || "我剛剛沒把話說出來，再問一次。");
+      $("presenceVisual").dataset.emotion = data.emotion || "neutral";
+      if (state.voice && data.audio_url) {
+        playRuntimeAudio(data.audio_url).catch(() => {
+          addMessage("系統", "瀏覽器擋住語音播放，點一下「語音關閉」再重新開啟即可。", "system");
+        });
+      }
+    } catch (error) {
+      removeTyping();
+      const messageText = error?.name === "AbortError"
+        ? "這輪等太久了，我先停下來。再送一次，別讓網路替我裝沉默。"
+        : `這輪沒有接成功：${error.message || "Runtime 無回應"}`;
+      addMessage("系統", messageText, "system");
+      await refreshRuntime();
+    } finally {
+      setBusy(false);
+      if (state.online) {
+        input.focus();
+      }
+    }
+  }
+
+  async function playRuntimeAudio(path) {
+    const response = await fetch(new URL(path, `${apiBase}/`).toString(), { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error("語音檔讀取失敗");
+    }
+    const objectUrl = URL.createObjectURL(await response.blob());
+    const audio = new Audio(objectUrl);
+    audio.addEventListener("ended", () => URL.revokeObjectURL(objectUrl), { once: true });
+    await audio.play();
+  }
+
+  function updateVoiceButton() {
+    $("voiceButton").textContent = state.voice ? "語音開啟" : "語音關閉";
+    $("voiceButton").classList.toggle("active", state.voice);
+    $("voiceButton").setAttribute("aria-pressed", String(state.voice));
+  }
+
+  async function startCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      addMessage("系統", "這個瀏覽器不支援鏡頭輸入。", "system");
+      return;
+    }
+    try {
+      state.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 720 } },
+        audio: false,
+      });
+      $("cameraPreview").srcObject = state.stream;
+      await $("cameraPreview").play();
+      state.camera = true;
+      $("cameraButton").classList.add("active");
+      $("cameraRow").hidden = false;
+    } catch (error) {
+      addMessage("系統", `鏡頭沒有開起來：${error.message || "請檢查瀏覽器權限"}`, "system");
+    }
+  }
+
+  function stopCamera() {
+    state.stream?.getTracks().forEach((track) => track.stop());
+    state.stream = null;
+    state.camera = false;
+    $("cameraButton").classList.remove("active");
+    $("cameraRow").hidden = true;
+  }
+
+  function cameraFrame() {
+    const video = $("cameraPreview");
+    if (!state.camera || !video.videoWidth) {
+      return null;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = 640;
+    canvas.height = Math.round(640 * video.videoHeight / video.videoWidth);
+    canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.82);
+  }
+
+  function setupRecognition() {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      return;
+    }
+    const recognition = new Recognition();
+    recognition.lang = "zh-TW";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.onstart = () => {
+      $("micButton").classList.add("active");
+      $("micButton").textContent = "正在聽";
+    };
+    recognition.onend = () => {
+      $("micButton").classList.remove("active");
+      $("micButton").textContent = "麥克風";
+    };
+    recognition.onerror = () => {
+      addMessage("系統", "語音辨識沒有成功，可以直接打字。", "system");
+    };
+    recognition.onresult = (event) => {
+      input.value = Array.from(event.results)
+        .map((result) => result[0].transcript)
+        .join("");
+    };
+    state.recognition = recognition;
+  }
+
+  function startAvatarPolling() {
+    if (state.avatarTimer) {
+      return;
+    }
+    const update = async () => {
+      try {
+        const response = await fetch(endpoint(`/api/avatar-frame?t=${Date.now()}`), { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error("avatar unavailable");
+        }
+        const objectUrl = URL.createObjectURL(await response.blob());
+        const image = $("avatarFrame");
+        const previous = image.dataset.objectUrl;
+        image.src = objectUrl;
+        image.dataset.objectUrl = objectUrl;
+        image.hidden = false;
+        $("avatarPlaceholder").hidden = true;
+        if (previous) {
+          URL.revokeObjectURL(previous);
+        }
+      } catch {
+        stopAvatarPolling();
+      }
+    };
+    update();
+    state.avatarTimer = setInterval(update, 1_500);
+  }
+
+  function stopAvatarPolling() {
+    clearInterval(state.avatarTimer);
+    state.avatarTimer = null;
+    const image = $("avatarFrame");
+    if (image.dataset.objectUrl) {
+      URL.revokeObjectURL(image.dataset.objectUrl);
+      delete image.dataset.objectUrl;
+    }
+    image.hidden = true;
+    $("avatarPlaceholder").hidden = false;
+  }
+
+  function resetConversation() {
+    stopCamera();
+    state.sessionId = globalThis.crypto?.randomUUID
+      ? globalThis.crypto.randomUUID()
+      : `web_${Date.now()}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(sessionKey, state.sessionId);
+    messages.replaceChildren();
+    $("quickPrompts").hidden = false;
+    $("presenceVisual").dataset.emotion = "neutral";
+    addGreeting();
+    input.focus();
+  }
+
+  $("chatForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    sendMessage();
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      sendMessage();
+    }
+  });
+  document.querySelectorAll("#quickPrompts button").forEach((button) => {
+    button.addEventListener("click", () => sendMessage(button.dataset.prompt || ""));
+  });
+  $("micButton").addEventListener("click", () => {
+    if (!state.recognition) {
+      setupRecognition();
+    }
+    if (state.recognition) {
+      state.recognition.start();
+    } else {
+      addMessage("系統", "這個瀏覽器沒有內建中文語音辨識，可以直接打字。", "system");
+    }
+  });
+  $("cameraButton").addEventListener("click", () => {
+    if (state.camera) {
+      stopCamera();
+    } else {
+      startCamera();
+    }
+  });
+  $("voiceButton").addEventListener("click", () => {
+    state.voice = !state.voice;
+    localStorage.setItem(voiceKey, state.voice ? "on" : "off");
+    updateVoiceButton();
+  });
+  $("newChatButton").addEventListener("click", () => $("confirmDialog").showModal());
+  $("confirmNewChatButton").addEventListener("click", resetConversation);
+  window.addEventListener("beforeunload", stopCamera);
+
+  addGreeting();
+  updateVoiceButton();
+  setOnline(false, "正在找琉祈");
+  refreshRuntime();
+})();
