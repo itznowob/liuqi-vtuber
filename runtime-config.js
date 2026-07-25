@@ -1,4 +1,4 @@
 window.LIUQI_RUNTIME_CONFIG = {
-  apiBaseUrl: "https://api.vtuber.nowob.me",
+  apiBaseUrl: "https://liuqi-api.nowob.me",
   reconnectDelayMs: 15000
 };
