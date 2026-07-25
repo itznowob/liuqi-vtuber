@@ -202,6 +202,11 @@ a {
   display: none;
 }
 
+.presence-visual[data-avatar="live"][data-activity="idle"] .avatar-frame,
+.presence-visual[data-avatar="live"][data-activity="listening"] .avatar-frame {
+  animation: live-avatar-idle 5.6s ease-in-out infinite;
+}
+
 .presence-visual[data-avatar="live"][data-activity="thinking"] .avatar-frame {
   animation: live-avatar-thinking 3.2s ease-in-out infinite;
 }
@@ -706,6 +711,16 @@ dialog p {
   }
   50% {
     transform: rotate(0.8deg);
+  }
+}
+
+@keyframes live-avatar-idle {
+  0%,
+  100% {
+    transform: scale(1.012) translate3d(-0.2%, 0.1%, 0) rotate(-0.12deg);
+  }
+  50% {
+    transform: scale(1.018) translate3d(0.25%, -0.2%, 0) rotate(0.12deg);
   }
 }
 
