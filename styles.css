@@ -149,6 +149,7 @@ a {
 }
 
 .presence-visual {
+  --avatar-accent: var(--cyan);
   position: relative;
   width: min(100%, 520px);
   aspect-ratio: 4 / 3;
@@ -157,65 +158,181 @@ a {
   overflow: hidden;
   border: 1px solid var(--line);
   background: #0d1012;
+  transition: border-color 180ms ease;
+}
+
+.presence-visual[data-emotion="happy"],
+.presence-visual[data-emotion="teasing"] {
+  --avatar-accent: var(--coral);
+}
+
+.presence-visual[data-emotion="serious"],
+.presence-visual[data-emotion="thinking"] {
+  --avatar-accent: var(--yellow);
+}
+
+.presence-visual[data-emotion="concerned"] {
+  --avatar-accent: #8fc2d3;
+}
+
+.presence-visual[data-emotion="surprised"] {
+  --avatar-accent: #f2b2c1;
+}
+
+.presence-visual[data-activity="listening"],
+.presence-visual[data-activity="thinking"],
+.presence-visual[data-activity="speaking"] {
+  border-color: var(--avatar-accent);
 }
 
 .avatar-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border: 0;
+  color: transparent;
+  transform-origin: 50% 62%;
+  will-change: transform;
+}
+
+.avatar-frame:not([src]) {
+  display: none;
+}
+
+.presence-visual[data-avatar="live"][data-activity="thinking"] .avatar-frame {
+  animation: live-avatar-thinking 3.2s ease-in-out infinite;
+}
+
+.presence-visual[data-avatar="live"][data-activity="speaking"] .avatar-frame {
+  animation: live-avatar-speaking 1.15s ease-in-out infinite;
 }
 
 .avatar-placeholder {
-  width: min(58%, 260px);
-  height: 118px;
-  display: flex;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: center;
-  gap: 11px;
+  gap: 10px;
+  padding: 18% 14% 24px;
+  background: #0d1012;
 }
 
-.signal {
-  width: 15px;
-  height: 34px;
-  background: var(--coral);
-  transform-origin: center;
-  animation: idle-signal 1.8s ease-in-out infinite;
+.avatar-placeholder[hidden] {
+  display: none;
 }
 
-.signal-two {
-  height: 68px;
-  background: var(--yellow);
-  animation-delay: 0.16s;
+.standby-avatar {
+  position: relative;
+  width: min(58%, 190px);
+  aspect-ratio: 0.78;
+  align-self: end;
+  transform-origin: 50% 86%;
+  animation: avatar-idle 4.8s ease-in-out infinite;
 }
 
-.signal-three {
-  height: 102px;
-  background: var(--cyan);
-  animation-delay: 0.32s;
+.standby-face,
+.standby-hair,
+.standby-neck,
+.standby-body {
+  position: absolute;
+  display: block;
 }
 
-.signal-four {
-  height: 62px;
-  background: var(--yellow);
-  animation-delay: 0.48s;
+.standby-hair {
+  top: 1%;
+  left: 22%;
+  width: 56%;
+  height: 49%;
+  border: 2px solid #5a666a;
+  border-bottom-color: transparent;
+  border-radius: 46% 46% 34% 34%;
+  transform-origin: 50% 90%;
+  animation: avatar-hair 3.8s ease-in-out infinite;
 }
 
-.signal-five {
-  height: 38px;
-  animation-delay: 0.64s;
+.standby-face {
+  top: 12%;
+  left: 29%;
+  width: 42%;
+  height: 34%;
+  border: 2px solid #859195;
+  border-radius: 48% 48% 44% 44%;
+  background: #151a1c;
 }
 
-.presence-visual.thinking .signal,
-.presence-visual[data-emotion="thinking"] .signal {
-  animation-duration: 0.75s;
+.standby-face::before,
+.standby-face::after {
+  content: "";
+  position: absolute;
+  top: 47%;
+  width: 13%;
+  height: 2px;
+  background: var(--avatar-accent);
 }
 
-.presence-visual[data-emotion="happy"] .signal,
-.presence-visual[data-emotion="teasing"] .signal {
-  animation-duration: 1.05s;
+.standby-face::before {
+  left: 24%;
+}
+
+.standby-face::after {
+  right: 24%;
+}
+
+.standby-neck {
+  top: 43%;
+  left: 45%;
+  width: 10%;
+  height: 12%;
+  border: 2px solid #5a666a;
+  background: #151a1c;
+}
+
+.standby-body {
+  bottom: 0;
+  left: 10%;
+  width: 80%;
+  height: 51%;
+  border: 2px solid #5a666a;
+  border-bottom: 0;
+  border-radius: 48% 48% 0 0;
+  background: #121719;
+}
+
+.standby-body::after {
+  content: "";
+  position: absolute;
+  top: 15%;
+  left: 50%;
+  width: 42%;
+  height: 35%;
+  border-top: 2px solid var(--avatar-accent);
+  border-left: 2px solid var(--avatar-accent);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.standby-label {
+  color: #6f7b7f;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.presence-visual[data-activity="thinking"] .standby-avatar {
+  animation-duration: 6.2s;
+  transform: rotate(-2deg);
+}
+
+.presence-visual[data-activity="speaking"] .standby-avatar {
+  animation: avatar-speaking 0.82s ease-in-out infinite;
 }
 
 .presence-state {
+  z-index: 4;
   position: absolute;
   top: 14px;
   left: 14px;
@@ -230,6 +347,19 @@ a {
 .presence-state.online {
   color: var(--cyan);
   border-color: #3d786e;
+}
+
+.activity-state {
+  z-index: 4;
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 5px 8px;
+  border-bottom: 2px solid var(--avatar-accent);
+  background: #131719;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
 }
 
 .presence-copy {
@@ -549,15 +679,53 @@ dialog p {
   margin-top: 22px;
 }
 
-@keyframes idle-signal {
+@keyframes avatar-idle {
   0%,
   100% {
-    transform: scaleY(0.55);
-    opacity: 0.62;
+    transform: translate3d(-2px, 0, 0) rotate(-0.8deg);
   }
   50% {
-    transform: scaleY(1);
-    opacity: 1;
+    transform: translate3d(2px, -4px, 0) rotate(0.8deg);
+  }
+}
+
+@keyframes avatar-speaking {
+  0%,
+  100% {
+    transform: translate3d(-2px, 0, 0) rotate(-0.9deg);
+  }
+  50% {
+    transform: translate3d(2px, -3px, 0) rotate(1deg);
+  }
+}
+
+@keyframes avatar-hair {
+  0%,
+  100% {
+    transform: rotate(-0.6deg);
+  }
+  50% {
+    transform: rotate(0.8deg);
+  }
+}
+
+@keyframes live-avatar-thinking {
+  0%,
+  100% {
+    transform: scale(1.01) translate3d(-0.2%, 0, 0);
+  }
+  50% {
+    transform: scale(1.018) translate3d(0.3%, -0.25%, 0);
+  }
+}
+
+@keyframes live-avatar-speaking {
+  0%,
+  100% {
+    transform: scale(1.01) translate3d(-0.25%, 0, 0);
+  }
+  50% {
+    transform: scale(1.022) translate3d(0.3%, -0.45%, 0);
   }
 }
 
@@ -601,27 +769,28 @@ dialog p {
   }
 
   .avatar-placeholder {
-    width: 82px;
-    height: 66px;
-    gap: 6px;
+    padding: 22% 16% 10px;
   }
 
-  .signal {
-    width: 8px;
+  .standby-avatar {
+    width: 68%;
   }
 
-  .signal-two,
-  .signal-four {
-    height: 45px;
-  }
-
-  .signal-three {
-    height: 62px;
+  .standby-label {
+    display: none;
   }
 
   .presence-state {
     top: 7px;
     left: 7px;
+    padding: 3px 5px;
+    font-size: 9px;
+  }
+
+  .activity-state {
+    top: auto;
+    right: 7px;
+    bottom: 7px;
     padding: 3px 5px;
     font-size: 9px;
   }
@@ -674,23 +843,7 @@ dialog p {
   }
 
   .avatar-placeholder {
-    width: 60px;
-    height: 48px;
-    gap: 4px;
-  }
-
-  .signal {
-    width: 6px;
-    height: 22px;
-  }
-
-  .signal-two,
-  .signal-four {
-    height: 34px;
-  }
-
-  .signal-three {
-    height: 46px;
+    padding: 21% 14% 8px;
   }
 
   .kicker {

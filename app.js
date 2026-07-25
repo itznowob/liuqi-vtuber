@@ -13,7 +13,9 @@
     stream: null,
     camera: false,
     recognition: null,
-    avatarTimer: null,
+    avatarStreaming: false,
+    avatarRetryTimer: null,
+    presenceTimer: null,
     reconnectTimer: null,
   };
 
@@ -59,10 +61,33 @@
     $("offlineNotice").hidden = online;
     if (online) {
       $("presenceLine").textContent = "我在。別先問我會什麼，直接丟一句過來比較快。";
+      setActivity("idle");
     } else {
       $("presenceLine").textContent = "等 Runtime 上線後，我們再真的聊。假裝有回覆這種事很省算力，但也很沒靈魂。";
+      setActivity("offline");
     }
     setControlsEnabled(online);
+  }
+
+  function setActivity(activity, durationMs = 0) {
+    clearTimeout(state.presenceTimer);
+    const labels = {
+      offline: "離線",
+      idle: "待機中",
+      listening: "正在聽",
+      thinking: "思考中",
+      speaking: "回話中",
+    };
+    const clean = Object.hasOwn(labels, activity) ? activity : "idle";
+    $("presenceVisual").dataset.activity = clean;
+    $("activityState").textContent = labels[clean];
+    if (durationMs > 0) {
+      state.presenceTimer = setTimeout(() => {
+        if (state.online && !state.busy) {
+          setActivity("idle");
+        }
+      }, durationMs);
+    }
   }
 
   function addMessage(who, text, kind = "liuqi") {
@@ -116,6 +141,9 @@
     state.busy = busy;
     $("presenceVisual").classList.toggle("thinking", busy);
     $("sendButton").textContent = busy ? "思考中" : "送出";
+    if (busy) {
+      setActivity("thinking");
+    }
     setControlsEnabled(state.online);
   }
 
@@ -146,14 +174,14 @@
       }
       setOnline(true);
       if (status.avatar_bridge_enabled) {
-        startAvatarPolling();
+        startAvatarStream();
       } else {
-        stopAvatarPolling();
+        stopAvatarStream();
       }
     } catch (error) {
       const detail = error?.name === "AbortError" ? "連線逾時" : "琉祈離線";
       setOnline(false, detail);
-      stopAvatarPolling();
+      stopAvatarStream();
     } finally {
       state.reconnectTimer = setTimeout(refreshRuntime, reconnectDelayMs);
     }
@@ -197,8 +225,12 @@
         throw new Error(data.error || `Runtime 回傳 HTTP ${response.status}`);
       }
       removeTyping();
-      addMessage("琉祈", data.text || "我剛剛沒把話說出來，再問一次。");
+      const replyText = data.text || "我剛剛沒把話說出來，再問一次。";
+      addMessage("琉祈", replyText);
       $("presenceVisual").dataset.emotion = data.emotion || "neutral";
+      $("presenceVisual").dataset.action = data.action || "idle";
+      const performanceMs = Math.max(1_400, Math.min(9_000, 900 + replyText.length * 85));
+      setActivity("speaking", performanceMs);
       if (state.voice && data.audio_url) {
         playRuntimeAudio(data.audio_url).catch(() => {
           addMessage("系統", "瀏覽器擋住語音播放，點一下「語音關閉」再重新開啟即可。", "system");
@@ -227,6 +259,8 @@
     const objectUrl = URL.createObjectURL(await response.blob());
     const audio = new Audio(objectUrl);
     audio.addEventListener("ended", () => URL.revokeObjectURL(objectUrl), { once: true });
+    audio.addEventListener("play", () => setActivity("speaking"), { once: true });
+    audio.addEventListener("ended", () => setActivity("idle"), { once: true });
     await audio.play();
   }
 
@@ -288,10 +322,14 @@
     recognition.onstart = () => {
       $("micButton").classList.add("active");
       $("micButton").textContent = "正在聽";
+      setActivity("listening");
     };
     recognition.onend = () => {
       $("micButton").classList.remove("active");
       $("micButton").textContent = "麥克風";
+      if (!state.busy && state.online) {
+        setActivity("idle");
+      }
     };
     recognition.onerror = () => {
       addMessage("系統", "語音辨識沒有成功，可以直接打字。", "system");
@@ -304,43 +342,37 @@
     state.recognition = recognition;
   }
 
-  function startAvatarPolling() {
-    if (state.avatarTimer) {
+  function startAvatarStream() {
+    if (state.avatarStreaming || !apiBase) {
       return;
     }
-    const update = async () => {
-      try {
-        const response = await fetch(endpoint(`/api/avatar-frame?t=${Date.now()}`), { cache: "no-store" });
-        if (!response.ok) {
-          throw new Error("avatar unavailable");
-        }
-        const objectUrl = URL.createObjectURL(await response.blob());
-        const image = $("avatarFrame");
-        const previous = image.dataset.objectUrl;
-        image.src = objectUrl;
-        image.dataset.objectUrl = objectUrl;
-        image.hidden = false;
-        $("avatarPlaceholder").hidden = true;
-        if (previous) {
-          URL.revokeObjectURL(previous);
-        }
-      } catch {
-        stopAvatarPolling();
-      }
+    clearTimeout(state.avatarRetryTimer);
+    const image = $("avatarFrame");
+    state.avatarStreaming = true;
+    $("presenceVisual").dataset.avatar = "connecting";
+    image.onload = () => {
+      $("presenceVisual").dataset.avatar = "live";
+      $("avatarPlaceholder").hidden = true;
     };
-    update();
-    state.avatarTimer = setInterval(update, 1_500);
+    image.onerror = () => {
+      state.avatarStreaming = false;
+      image.removeAttribute("src");
+      $("presenceVisual").dataset.avatar = "standby";
+      $("avatarPlaceholder").hidden = false;
+      state.avatarRetryTimer = setTimeout(startAvatarStream, 4_000);
+    };
+    image.src = endpoint(`/api/avatar-stream?t=${Date.now()}`);
   }
 
-  function stopAvatarPolling() {
-    clearInterval(state.avatarTimer);
-    state.avatarTimer = null;
+  function stopAvatarStream() {
+    clearTimeout(state.avatarRetryTimer);
+    state.avatarRetryTimer = null;
+    state.avatarStreaming = false;
     const image = $("avatarFrame");
-    if (image.dataset.objectUrl) {
-      URL.revokeObjectURL(image.dataset.objectUrl);
-      delete image.dataset.objectUrl;
-    }
-    image.hidden = true;
+    image.onload = null;
+    image.onerror = null;
+    image.removeAttribute("src");
+    $("presenceVisual").dataset.avatar = "standby";
     $("avatarPlaceholder").hidden = false;
   }
 
@@ -353,6 +385,8 @@
     messages.replaceChildren();
     $("quickPrompts").hidden = false;
     $("presenceVisual").dataset.emotion = "neutral";
+    $("presenceVisual").dataset.action = "idle";
+    setActivity(state.online ? "idle" : "offline");
     addGreeting();
     input.focus();
   }
@@ -394,7 +428,10 @@
   });
   $("newChatButton").addEventListener("click", () => $("confirmDialog").showModal());
   $("confirmNewChatButton").addEventListener("click", resetConversation);
-  window.addEventListener("beforeunload", stopCamera);
+  window.addEventListener("beforeunload", () => {
+    stopCamera();
+    stopAvatarStream();
+  });
 
   addGreeting();
   updateVoiceButton();

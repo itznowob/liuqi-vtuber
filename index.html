@@ -28,15 +28,25 @@
 
     <main class="interaction">
       <section class="presence" aria-labelledby="liuqiName">
-        <div id="presenceVisual" class="presence-visual" data-emotion="neutral">
-          <img id="avatarFrame" class="avatar-frame" alt="琉祈目前的虛擬形象畫面" hidden>
+        <div
+          id="presenceVisual"
+          class="presence-visual"
+          data-emotion="neutral"
+          data-activity="offline"
+          data-avatar="standby"
+          aria-label="琉祈目前的虛擬形象畫面"
+        >
           <div id="avatarPlaceholder" class="avatar-placeholder" aria-hidden="true">
-            <span class="signal signal-one"></span>
-            <span class="signal signal-two"></span>
-            <span class="signal signal-three"></span>
-            <span class="signal signal-four"></span>
-            <span class="signal signal-five"></span>
+            <div class="standby-avatar">
+              <span class="standby-hair"></span>
+              <span class="standby-face"></span>
+              <span class="standby-neck"></span>
+              <span class="standby-body"></span>
+            </div>
+            <span class="standby-label">STANDBY</span>
           </div>
+          <img id="avatarFrame" class="avatar-frame" alt="" aria-hidden="true">
+          <span id="activityState" class="activity-state">待機中</span>
           <span id="presenceState" class="presence-state">OFFLINE</span>
         </div>
         <div class="presence-copy">
