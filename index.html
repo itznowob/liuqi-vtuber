@@ -33,6 +33,7 @@
           class="presence-visual"
           data-emotion="neutral"
           data-activity="offline"
+          data-motion="idle"
           data-avatar="standby"
           aria-label="琉祈目前的虛擬形象畫面"
         >
@@ -45,7 +46,9 @@
             </div>
             <span class="standby-label">STANDBY</span>
           </div>
-          <img id="avatarFrame" class="avatar-frame" alt="" aria-hidden="true">
+          <div id="avatarMotionLayer" class="avatar-motion-layer" aria-hidden="true">
+            <img id="avatarFrame" class="avatar-frame" alt="">
+          </div>
           <span id="activityState" class="activity-state">待機中</span>
           <span id="presenceState" class="presence-state">OFFLINE</span>
         </div>

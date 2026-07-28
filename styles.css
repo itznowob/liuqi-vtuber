@@ -185,10 +185,19 @@ a {
   border-color: var(--avatar-accent);
 }
 
-.avatar-frame {
+.avatar-motion-layer {
   position: absolute;
   inset: 0;
   z-index: 2;
+  transform-origin: 50% 62%;
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: paint;
+}
+
+.avatar-frame {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -196,15 +205,11 @@ a {
   color: transparent;
   transform-origin: 50% 62%;
   will-change: transform;
+  backface-visibility: hidden;
 }
 
 .avatar-frame:not([src]) {
   display: none;
-}
-
-.presence-visual[data-avatar="live"][data-activity="idle"] .avatar-frame,
-.presence-visual[data-avatar="live"][data-activity="listening"] .avatar-frame {
-  animation: live-avatar-idle 5.6s ease-in-out infinite;
 }
 
 .presence-visual[data-avatar="live"][data-activity="thinking"] .avatar-frame {
@@ -213,6 +218,54 @@ a {
 
 .presence-visual[data-avatar="live"][data-activity="speaking"] .avatar-frame {
   animation: live-avatar-speaking 1.15s ease-in-out infinite;
+}
+
+.presence-visual[data-avatar="live"][data-motion="smirk"] .avatar-motion-layer {
+  animation: semantic-smirk 2.6s ease-in-out both;
+}
+
+.presence-visual[data-avatar="live"][data-motion="nod"] .avatar-motion-layer {
+  animation: semantic-nod 1.35s ease-in-out both;
+}
+
+.presence-visual[data-avatar="live"][data-motion="shake_head"] .avatar-motion-layer {
+  animation: semantic-shake 1.35s ease-in-out both;
+}
+
+.presence-visual[data-avatar="live"][data-motion="lean_forward"] .avatar-motion-layer {
+  animation: semantic-lean-forward 2.5s ease-in-out both;
+}
+
+.presence-visual[data-avatar="live"][data-motion="thinking"] .avatar-motion-layer {
+  animation: semantic-thinking 2.8s ease-in-out both;
+}
+
+.presence-visual[data-avatar="live"][data-activity="thinking"][data-motion="thinking"] .avatar-motion-layer {
+  animation-iteration-count: infinite;
+}
+
+.presence-visual[data-avatar="live"][data-motion="encourage"] .avatar-motion-layer {
+  animation: semantic-encourage 2.25s ease-in-out both;
+}
+
+.presence-visual[data-avatar="live"][data-motion="tilt_head"] .avatar-motion-layer {
+  animation: semantic-tilt-head 2.4s ease-in-out both;
+}
+
+.presence-visual[data-avatar="live"][data-motion="recoil"] .avatar-motion-layer {
+  animation: semantic-recoil 1.55s ease-out both;
+}
+
+.presence-visual[data-avatar="live"][data-motion="laugh"] .avatar-motion-layer {
+  animation: semantic-laugh 2.1s ease-in-out both;
+}
+
+.presence-visual[data-avatar="live"][data-motion="sigh"] .avatar-motion-layer {
+  animation: semantic-sigh 2.4s ease-in-out both;
+}
+
+.presence-visual[data-avatar="live"][data-motion="celebrate"] .avatar-motion-layer {
+  animation: semantic-celebrate 2.2s ease-in-out both;
 }
 
 .avatar-placeholder {
@@ -714,13 +767,160 @@ dialog p {
   }
 }
 
-@keyframes live-avatar-idle {
+@keyframes semantic-smirk {
   0%,
   100% {
-    transform: scale(1.012) translate3d(-0.2%, 0.1%, 0) rotate(-0.12deg);
+    transform: scale(1) translate3d(0, 0, 0) rotate(0);
   }
-  50% {
-    transform: scale(1.018) translate3d(0.25%, -0.2%, 0) rotate(0.12deg);
+  20%,
+  76% {
+    transform: scale(1.022) translate3d(0.6%, -0.3%, 0) rotate(1.15deg);
+  }
+}
+
+@keyframes semantic-nod {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  28% {
+    transform: scale(1.018) translate3d(0, 1.25%, 0);
+  }
+  52% {
+    transform: scale(1.012) translate3d(0, -0.45%, 0);
+  }
+  74% {
+    transform: scale(1.016) translate3d(0, 0.8%, 0);
+  }
+}
+
+@keyframes semantic-shake {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0) rotate(0);
+  }
+  22% {
+    transform: scale(1.012) translate3d(-1.4%, 0, 0) rotate(-0.7deg);
+  }
+  48% {
+    transform: scale(1.012) translate3d(1.5%, 0, 0) rotate(0.75deg);
+  }
+  72% {
+    transform: scale(1.01) translate3d(-0.8%, 0, 0) rotate(-0.35deg);
+  }
+}
+
+@keyframes semantic-lean-forward {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  22%,
+  78% {
+    transform: scale(1.055) translate3d(0, -0.8%, 0);
+  }
+}
+
+@keyframes semantic-thinking {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0) rotate(0);
+  }
+  28%,
+  78% {
+    transform: scale(1.022) translate3d(-0.5%, -0.25%, 0) rotate(-1.3deg);
+  }
+}
+
+@keyframes semantic-encourage {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  20% {
+    transform: scale(1.025) translate3d(0, 0.9%, 0);
+  }
+  38% {
+    transform: scale(1.035) translate3d(0, -0.7%, 0);
+  }
+  58% {
+    transform: scale(1.026) translate3d(0, 0.65%, 0);
+  }
+  76% {
+    transform: scale(1.03) translate3d(0, -0.35%, 0);
+  }
+}
+
+@keyframes semantic-tilt-head {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0) rotate(0);
+  }
+  24%,
+  78% {
+    transform: scale(1.024) translate3d(0.45%, -0.2%, 0) rotate(1.75deg);
+  }
+}
+
+@keyframes semantic-recoil {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  18% {
+    transform: scale(0.958) translate3d(0, 1.2%, 0);
+  }
+  42% {
+    transform: scale(1.022) translate3d(0, -0.45%, 0);
+  }
+}
+
+@keyframes semantic-laugh {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0) rotate(0);
+  }
+  18% {
+    transform: scale(1.025) translate3d(-0.5%, 0.9%, 0) rotate(-0.55deg);
+  }
+  36% {
+    transform: scale(1.035) translate3d(0.55%, -0.8%, 0) rotate(0.6deg);
+  }
+  54% {
+    transform: scale(1.028) translate3d(-0.45%, 0.65%, 0) rotate(-0.45deg);
+  }
+  72% {
+    transform: scale(1.032) translate3d(0.4%, -0.5%, 0) rotate(0.35deg);
+  }
+}
+
+@keyframes semantic-sigh {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0) rotate(0);
+  }
+  26%,
+  76% {
+    transform: scale(0.99) translate3d(-0.3%, 1.35%, 0) rotate(-0.75deg);
+  }
+}
+
+@keyframes semantic-celebrate {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0) rotate(0);
+  }
+  18% {
+    transform: scale(1.045) translate3d(-0.6%, -1.2%, 0) rotate(-0.8deg);
+  }
+  38% {
+    transform: scale(1.03) translate3d(0.7%, 0.15%, 0) rotate(0.85deg);
+  }
+  58% {
+    transform: scale(1.045) translate3d(-0.45%, -0.9%, 0) rotate(-0.55deg);
+  }
+  78% {
+    transform: scale(1.025) translate3d(0.35%, 0, 0) rotate(0.35deg);
   }
 }
 

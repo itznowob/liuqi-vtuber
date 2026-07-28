@@ -4,6 +4,48 @@
   const voiceKey = "liuqi-public-voice-v1";
   const apiBase = String(config.apiBaseUrl || "").trim().replace(/\/+$/, "");
   const reconnectDelayMs = Number(config.reconnectDelayMs || 15_000);
+  const semanticMotions = new Set([
+    "idle",
+    "smirk",
+    "nod",
+    "shake_head",
+    "lean_forward",
+    "thinking",
+    "encourage",
+    "tilt_head",
+    "recoil",
+    "laugh",
+    "sigh",
+    "celebrate",
+  ]);
+  const motionDurations = {
+    smirk: 2_600,
+    nod: 1_350,
+    shake_head: 1_350,
+    lean_forward: 2_500,
+    thinking: 2_800,
+    encourage: 2_250,
+    tilt_head: 2_400,
+    recoil: 1_550,
+    laugh: 2_100,
+    sigh: 2_400,
+    celebrate: 2_200,
+  };
+  const emotionMotions = {
+    teasing: "smirk",
+    happy: "nod",
+    serious: "lean_forward",
+    thinking: "thinking",
+    concerned: "encourage",
+    surprised: "recoil",
+  };
+  const contentMotionRules = [
+    { pattern: /恭喜|做到了|完成了|成功了|太好了|太厲害/, action: "celebrate" },
+    { pattern: /哈哈|笑死|好好笑|太好笑/, action: "laugh" },
+    { pattern: /居然|真的假的|不敢相信|沒想到/, action: "recoil" },
+    { pattern: /別怕|沒事的|慢慢來|加油|先休息/, action: "encourage" },
+    { pattern: /我不同意|不行|不要這樣|才不是/, action: "shake_head" },
+  ];
 
   const state = {
     sessionId: getOrCreateSessionId(),
@@ -16,6 +58,7 @@
     avatarStreaming: false,
     avatarRetryTimer: null,
     presenceTimer: null,
+    motionTimer: null,
     reconnectTimer: null,
   };
 
@@ -52,6 +95,7 @@
   }
 
   function setOnline(online, detail = "") {
+    const wasOnline = state.online;
     state.online = online;
     $("connectionDot").classList.toggle("online", online);
     $("connectionDot").classList.toggle("offline", !online);
@@ -61,10 +105,14 @@
     $("offlineNotice").hidden = online;
     if (online) {
       $("presenceLine").textContent = "我在。別先問我會什麼，直接丟一句過來比較快。";
-      setActivity("idle");
+      if (!wasOnline) {
+        setActivity("idle");
+        playSemanticMotion("idle", "neutral");
+      }
     } else {
       $("presenceLine").textContent = "等 Runtime 上線後，我們再真的聊。假裝有回覆這種事很省算力，但也很沒靈魂。";
       setActivity("offline");
+      playSemanticMotion("idle", "neutral");
     }
     setControlsEnabled(online);
   }
@@ -87,6 +135,38 @@
           setActivity("idle");
         }
       }, durationMs);
+    }
+  }
+
+  function resolveSemanticMotion(action, emotion, text) {
+    if (semanticMotions.has(action) && action !== "idle") {
+      return action;
+    }
+    const contentRule = contentMotionRules.find((rule) => rule.pattern.test(text || ""));
+    if (contentRule) {
+      return contentRule.action;
+    }
+    return emotionMotions[emotion] || "idle";
+  }
+
+  function playSemanticMotion(action, emotion = "neutral", text = "") {
+    clearTimeout(state.motionTimer);
+    const visual = $("presenceVisual");
+    const layer = $("avatarMotionLayer");
+    const cleanAction = resolveSemanticMotion(action, emotion, text);
+    visual.dataset.emotion = emotion || "neutral";
+    visual.dataset.action = cleanAction;
+    visual.dataset.motion = "idle";
+    void layer.offsetWidth;
+    visual.dataset.motion = cleanAction;
+
+    const duration = motionDurations[cleanAction] || 0;
+    if (duration > 0 && cleanAction !== "thinking") {
+      state.motionTimer = setTimeout(() => {
+        if (visual.dataset.motion === cleanAction) {
+          visual.dataset.motion = "idle";
+        }
+      }, duration + 80);
     }
   }
 
@@ -143,6 +223,7 @@
     $("sendButton").textContent = busy ? "思考中" : "送出";
     if (busy) {
       setActivity("thinking");
+      playSemanticMotion("thinking", "thinking");
     }
     setControlsEnabled(state.online);
   }
@@ -227,8 +308,7 @@
       removeTyping();
       const replyText = data.text || "我剛剛沒把話說出來，再問一次。";
       addMessage("琉祈", replyText);
-      $("presenceVisual").dataset.emotion = data.emotion || "neutral";
-      $("presenceVisual").dataset.action = data.action || "idle";
+      playSemanticMotion(data.action || "idle", data.emotion || "neutral", replyText);
       const performanceMs = Math.max(1_400, Math.min(9_000, 900 + replyText.length * 85));
       setActivity("speaking", performanceMs);
       if (state.voice && data.audio_url) {
@@ -238,6 +318,7 @@
       }
     } catch (error) {
       removeTyping();
+      playSemanticMotion("sigh", "concerned");
       const messageText = error?.name === "AbortError"
         ? "這輪等太久了，我先停下來。再送一次，別讓網路替我裝沉默。"
         : `這輪沒有接成功：${error.message || "Runtime 無回應"}`;
@@ -386,6 +467,7 @@
     $("quickPrompts").hidden = false;
     $("presenceVisual").dataset.emotion = "neutral";
     $("presenceVisual").dataset.action = "idle";
+    playSemanticMotion("idle", "neutral");
     setActivity(state.online ? "idle" : "offline");
     addGreeting();
     input.focus();
