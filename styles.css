@@ -220,51 +220,63 @@ a {
   animation: live-avatar-speaking 1.15s ease-in-out infinite;
 }
 
-.presence-visual[data-avatar="live"][data-motion="smirk"] .avatar-motion-layer {
+.presence-visual[data-motion="smirk"] .avatar-motion-layer,
+.presence-visual:not([data-avatar="live"])[data-motion="smirk"] .avatar-placeholder {
   animation: semantic-smirk 2.6s ease-in-out both;
 }
 
-.presence-visual[data-avatar="live"][data-motion="nod"] .avatar-motion-layer {
+.presence-visual[data-motion="nod"] .avatar-motion-layer,
+.presence-visual:not([data-avatar="live"])[data-motion="nod"] .avatar-placeholder {
   animation: semantic-nod 1.35s ease-in-out both;
 }
 
-.presence-visual[data-avatar="live"][data-motion="shake_head"] .avatar-motion-layer {
+.presence-visual[data-motion="shake_head"] .avatar-motion-layer,
+.presence-visual:not([data-avatar="live"])[data-motion="shake_head"] .avatar-placeholder {
   animation: semantic-shake 1.35s ease-in-out both;
 }
 
-.presence-visual[data-avatar="live"][data-motion="lean_forward"] .avatar-motion-layer {
+.presence-visual[data-motion="lean_forward"] .avatar-motion-layer,
+.presence-visual:not([data-avatar="live"])[data-motion="lean_forward"] .avatar-placeholder {
   animation: semantic-lean-forward 2.5s ease-in-out both;
 }
 
-.presence-visual[data-avatar="live"][data-motion="thinking"] .avatar-motion-layer {
+.presence-visual[data-motion="thinking"] .avatar-motion-layer,
+.presence-visual:not([data-avatar="live"])[data-motion="thinking"] .avatar-placeholder {
   animation: semantic-thinking 2.8s ease-in-out both;
 }
 
-.presence-visual[data-avatar="live"][data-activity="thinking"][data-motion="thinking"] .avatar-motion-layer {
+.presence-visual[data-activity="thinking"][data-motion="thinking"] .avatar-motion-layer,
+.presence-visual:not([data-avatar="live"])[data-activity="thinking"][data-motion="thinking"] .avatar-placeholder {
   animation-iteration-count: infinite;
 }
 
-.presence-visual[data-avatar="live"][data-motion="encourage"] .avatar-motion-layer {
+.presence-visual[data-motion="encourage"] .avatar-motion-layer,
+.presence-visual:not([data-avatar="live"])[data-motion="encourage"] .avatar-placeholder {
   animation: semantic-encourage 2.25s ease-in-out both;
 }
 
-.presence-visual[data-avatar="live"][data-motion="tilt_head"] .avatar-motion-layer {
+.presence-visual[data-motion="tilt_head"] .avatar-motion-layer,
+.presence-visual:not([data-avatar="live"])[data-motion="tilt_head"] .avatar-placeholder {
   animation: semantic-tilt-head 2.4s ease-in-out both;
 }
 
-.presence-visual[data-avatar="live"][data-motion="recoil"] .avatar-motion-layer {
+.presence-visual[data-motion="recoil"] .avatar-motion-layer,
+.presence-visual:not([data-avatar="live"])[data-motion="recoil"] .avatar-placeholder {
   animation: semantic-recoil 1.55s ease-out both;
 }
 
-.presence-visual[data-avatar="live"][data-motion="laugh"] .avatar-motion-layer {
+.presence-visual[data-motion="laugh"] .avatar-motion-layer,
+.presence-visual:not([data-avatar="live"])[data-motion="laugh"] .avatar-placeholder {
   animation: semantic-laugh 2.1s ease-in-out both;
 }
 
-.presence-visual[data-avatar="live"][data-motion="sigh"] .avatar-motion-layer {
+.presence-visual[data-motion="sigh"] .avatar-motion-layer,
+.presence-visual:not([data-avatar="live"])[data-motion="sigh"] .avatar-placeholder {
   animation: semantic-sigh 2.4s ease-in-out both;
 }
 
-.presence-visual[data-avatar="live"][data-motion="celebrate"] .avatar-motion-layer {
+.presence-visual[data-motion="celebrate"] .avatar-motion-layer,
+.presence-visual:not([data-avatar="live"])[data-motion="celebrate"] .avatar-placeholder {
   animation: semantic-celebrate 2.2s ease-in-out both;
 }
 
@@ -279,6 +291,9 @@ a {
   gap: 10px;
   padding: 18% 14% 24px;
   background: #0d1012;
+  transform-origin: 50% 62%;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
 .avatar-placeholder[hidden] {
@@ -440,12 +455,26 @@ h1 {
   letter-spacing: 0;
 }
 
-.presence-copy > p:last-child {
+.presence-line {
   max-width: 520px;
   margin: 0;
   color: var(--muted);
   font-size: 16px;
   line-height: 1.7;
+}
+
+.game-state-line {
+  max-width: 520px;
+  margin: 12px 0 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--cyan);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.game-state-line[hidden] {
+  display: none;
 }
 
 .chat {
@@ -1019,7 +1048,8 @@ dialog p {
     font-size: 38px;
   }
 
-  .presence-copy > p:last-child {
+  .presence-line,
+  .game-state-line {
     font-size: 13px;
     line-height: 1.5;
   }
@@ -1069,7 +1099,8 @@ dialog p {
     font-size: 32px;
   }
 
-  .presence-copy > p:last-child {
+  .presence-line,
+  .game-state-line {
     display: -webkit-box;
     overflow: hidden;
     -webkit-line-clamp: 2;

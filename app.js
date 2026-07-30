@@ -4,6 +4,7 @@
   const voiceKey = "liuqi-public-voice-v1";
   const apiBase = String(config.apiBaseUrl || "").trim().replace(/\/+$/, "");
   const reconnectDelayMs = Number(config.reconnectDelayMs || 15_000);
+  const gameStatePollMs = Math.max(750, Number(config.gameStatePollMs || 2_000));
   const semanticMotions = new Set([
     "idle",
     "smirk",
@@ -46,6 +47,23 @@
     { pattern: /別怕|沒事的|慢慢來|加油|先休息/, action: "encourage" },
     { pattern: /我不同意|不行|不要這樣|才不是/, action: "shake_head" },
   ];
+  const gameMotionAliases = {
+    game_turn_left: "tilt_head",
+    game_turn_right: "tilt_head",
+    game_look_up: "tilt_head",
+    game_look_down: "thinking",
+    game_move: "lean_forward",
+    game_retreat: "recoil",
+    game_jump: "celebrate",
+    game_mine: "nod",
+    game_place: "nod",
+    game_use: "smirk",
+    osu_hit: "nod",
+    osu_miss: "recoil",
+    osu_combo: "celebrate",
+    osu_slider: "lean_forward",
+    osu_spinner: "thinking",
+  };
 
   const state = {
     sessionId: getOrCreateSessionId(),
@@ -60,6 +78,8 @@
     presenceTimer: null,
     motionTimer: null,
     reconnectTimer: null,
+    gamePollTimer: null,
+    lastGameRevision: "",
   };
 
   const $ = (id) => document.getElementById(id);
@@ -110,6 +130,7 @@
         playSemanticMotion("idle", "neutral");
       }
     } else {
+      clearTimeout(state.gamePollTimer);
       $("presenceLine").textContent = "等 Runtime 上線後，我們再真的聊。假裝有回覆這種事很省算力，但也很沒靈魂。";
       setActivity("offline");
       playSemanticMotion("idle", "neutral");
@@ -125,6 +146,7 @@
       listening: "正在聽",
       thinking: "思考中",
       speaking: "回話中",
+      playing: "遊戲中",
     };
     const clean = Object.hasOwn(labels, activity) ? activity : "idle";
     $("presenceVisual").dataset.activity = clean;
@@ -168,6 +190,31 @@
         }
       }, duration + 80);
     }
+  }
+
+  function updateGamePresence(gameState) {
+    const line = $("gameStateLine");
+    const active = gameState?.active || null;
+    if (!active?.live) {
+      line.hidden = true;
+      line.textContent = "";
+      if (state.lastGameRevision && !state.busy && state.online) {
+        setActivity("idle");
+      }
+      state.lastGameRevision = "";
+      return;
+    }
+
+    line.textContent = active.summary || `${active.game} 正在進行中`;
+    line.hidden = false;
+    const revision = `${active.game}|${active.updated_at}|${active.action}`;
+    if (revision === state.lastGameRevision || state.busy) {
+      return;
+    }
+    state.lastGameRevision = revision;
+    const motion = active.motion || gameMotionAliases[active.action] || "thinking";
+    playSemanticMotion(motion, active.emotion || "thinking", active.summary || "");
+    setActivity("playing", 4_000);
   }
 
   function addMessage(who, text, kind = "liuqi") {
@@ -254,6 +301,8 @@
         throw new Error("Runtime 尚未切到公開訪客模式");
       }
       setOnline(true);
+      updateGamePresence(status.game_state);
+      scheduleGameStatePoll(0);
       if (status.avatar_bridge_enabled) {
         startAvatarStream();
       } else {
@@ -262,9 +311,33 @@
     } catch (error) {
       const detail = error?.name === "AbortError" ? "連線逾時" : "琉祈離線";
       setOnline(false, detail);
+      updateGamePresence(null);
       stopAvatarStream();
     } finally {
       state.reconnectTimer = setTimeout(refreshRuntime, reconnectDelayMs);
+    }
+  }
+
+  function scheduleGameStatePoll(delay = gameStatePollMs) {
+    clearTimeout(state.gamePollTimer);
+    if (state.online) {
+      state.gamePollTimer = setTimeout(refreshGameState, delay);
+    }
+  }
+
+  async function refreshGameState() {
+    if (!state.online || !apiBase) {
+      return;
+    }
+    try {
+      const response = await fetchWithTimeout(endpoint("/api/game-state"), {}, 4_000);
+      if (response.ok) {
+        updateGamePresence(await response.json());
+      }
+    } catch (_) {
+      // Game telemetry is optional. Chat stays online when a game loop is absent.
+    } finally {
+      scheduleGameStatePoll();
     }
   }
 
@@ -511,6 +584,7 @@
   $("newChatButton").addEventListener("click", () => $("confirmDialog").showModal());
   $("confirmNewChatButton").addEventListener("click", resetConversation);
   window.addEventListener("beforeunload", () => {
+    clearTimeout(state.gamePollTimer);
     stopCamera();
     stopAvatarStream();
   });
